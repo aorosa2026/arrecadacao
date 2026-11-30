@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Arrecadação</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+:root{--cor:#2f6f5e;--fundo:#f6f5f2;--linha:#ddd;--txt:#222;--alerta:#e8590c}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--txt);font-size:16px}
+button,input,select,textarea{font:inherit}
+button{border:1px solid var(--linha);background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;color:inherit}
+button.prim{background:var(--cor);color:#fff;border-color:var(--cor)}
+button.perigo{color:#b3261e;border-color:#e3b5b1}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--linha);border-radius:8px;background:#fff}
+.ecra{max-width:420px;margin:15vh auto;padding:24px;text-align:center}
+.ecra #gbtn{display:flex;justify-content:center}
+.erro{color:#b3261e}
+header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--linha);padding:8px 12px 0}
+.topo{display:flex;gap:8px;align-items:center}
+.topo strong{flex:1;font-size:18px}
+.pesquisa{position:relative;margin:8px 0}
+#resultados{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--linha);border-radius:8px;max-height:60vh;overflow:auto;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+#resultados:empty{display:none}
+.res{padding:10px 12px;border-bottom:1px solid #eee;cursor:pointer}
+.res small{color:#666;display:block}
+.verMapa{background:#fff4ec}
+nav{display:flex;gap:4px}
+nav button{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 4px}
+nav button.ativo{border-bottom-color:var(--cor);font-weight:600}
+main{padding:12px;max-width:900px;margin:0 auto}
+.barra{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
+.barra select{width:auto;flex:1;min-width:140px}
+.dica{color:#555;font-size:14px}
+#mapaWrap{position:relative;user-select:none;-webkit-user-select:none}
+#mapaWrap.editar{touch-action:none;outline:2px dashed var(--cor);outline-offset:2px}
+#mapaImg{display:block;width:100%;border-radius:8px;-webkit-user-drag:none}
+#zonas{position:absolute;inset:0}
+.zona{position:absolute;border:2px solid rgba(47,111,94,.9);background:rgba(47,111,94,.15);border-radius:4px;cursor:pointer}
+.zona span{position:absolute;left:0;top:0;background:rgba(47,111,94,.9);color:#fff;font-size:12px;padding:1px 4px;border-radius:0 0 4px 0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.zona.destaque{border-color:var(--alerta);background:rgba(232,89,12,.3);animation:pulsar 1.2s infinite}
+.zona.destaque span{background:var(--alerta)}
+@keyframes pulsar{50%{background:rgba(232,89,12,.55)}}
+#rectTemp{position:absolute;border:2px dashed var(--alerta);background:rgba(232,89,12,.15);pointer-events:none}
+.cartao{background:#fff;border:1px solid var(--linha);border-radius:10px;padding:12px;margin-bottom:8px}
+.cx{display:flex;gap:10px;align-items:center;cursor:pointer}
+.tag{display:inline-block;background:#e7f0ed;color:var(--cor);border-radius:999px;padding:1px 8px;font-size:12px;margin:4px 4px 0 0}
+.fotoCaixa{display:block;width:100%;max-height:320px;object-fit:contain;background:#eee;border-radius:8px;margin-bottom:8px}
+label{display:block;font-size:13px;color:#555;margin:10px 0 4px}
+.item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eee}
+.item span{flex:1}
+.linha{display:flex;gap:6px}
+.etqSel{display:flex!important;gap:10px;align-items:center;margin:0 0 6px!important;color:inherit!important;font-size:16px!important}
+.etqSel input{width:auto}
+#scanner{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+#reader{width:100%;max-width:420px;background:#000}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;z-index:60;max-width:90vw;text-align:center}
+#folhaEtiq{display:none}
+@media print{
+  body{background:#fff}
+  #login,header,#scanner,#toast,main>section:not(#v-etiquetas),#v-etiquetas>:not(#folhaEtiq){display:none!important}
+  main{padding:0;max-width:none}
+  #folhaEtiq{display:grid!important;grid-template-columns:repeat(3,1fr);gap:4mm}
+  .etq{display:flex;gap:3mm;align-items:center;border:1px dashed #999;padding:3mm;break-inside:avoid}
+  .etq svg{width:28mm;height:28mm;flex:none}
+  .etq b{display:block;font-size:16pt}
+  .etq span{font-size:10pt}
+}
+</style>
+</head>
+<body>
+
+<div id="login" class="ecra" hidden>
+  <h1>📦 Arrecadação</h1>
+  <p>Entra com a tua conta Google.</p>
+  <div id="gbtn"></div>
+  <p id="loginErro" class="erro"></p>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <div class="topo">
+      <strong>📦 Arrecadação</strong>
+      <button id="btnScan" title="Ler código QR">📷 QR</button>
+      <button id="btnSair">Sair</button>
+    </div>
+    <div class="pesquisa">
+      <input id="q" type="search" placeholder="Onde estão… (ex.: Natal, copos)" autocomplete="off">
+      <div id="resultados"></div>
+    </div>
+    <nav>
+      <button data-v="mapa" class="ativo">Mapa</button>
+      <button data-v="caixas">Caixas</button>
+      <button data-v="etiquetas">Etiquetas QR</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="v-mapa">
+      <div class="barra">
+        <select id="selMapa"></select>
+        <button id="btnNovoMapa">+ Mapa</button>
+        <button id="btnFotoMapa">🖼️ Trocar foto</button>
+        <button id="btnEditar">✏️ Editar zonas</button>
+      </div>
+      <p id="dicaEditar" class="dica" hidden>Modo edição: arrasta o dedo sobre a foto para desenhar uma zona. Toca numa zona para mudar o nome, redesenhar ou apagar.</p>
+      <div id="mapaWrap">
+        <img id="mapaImg" alt="Mapa" hidden>
+        <div id="zonas"></div>
+        <div id="rectTemp" hidden></div>
+      </div>
+      <p id="semFoto" class="dica" hidden></p>
+      <div id="painelZona" hidden></div>
+    </section>
+
+    <section id="v-caixas" hidden>
+      <div class="barra"><button class="prim" id="btnNovaCaixa">+ Nova caixa</button></div>
+      <div id="listaCaixas"></div>
+    </section>
+
+    <section id="v-caixa" hidden></section>
+
+    <section id="v-etiquetas" hidden>
+      <p class="dica">Escolhe as caixas e imprime. O código QR leva só o número da caixa; o conteúdo só aparece a quem tem acesso.</p>
+      <div class="barra">
+        <button id="btnTodas">Selecionar todas</button>
+        <button class="prim" id="btnImprimir">🖨️ Imprimir</button>
+      </div>
+      <div id="listaEtiq"></div>
+      <div id="folhaEtiq"></div>
+    </section>
+  </main>
+
+  <div id="scanner" hidden>
+    <div id="reader"></div>
+    <button id="btnFecharScan">Fechar</button>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" hidden>
+<div id="toast" hidden></div>
+
+<script>
+/* ======== CONFIGURAÇÃO — colar aqui os teus valores ======== */
+const CONFIG = {
+  CLIENT_ID: '225919717991-9qfubsvah95smkp92bucamt1qnr7or9r.apps.googleusercontent.com',
+  API_URL:   'https://script.google.com/macros/s/AKfycbwHmZ5WPNByg3yqoirO6pkOAPxaVmbWS63Hl7m0ZQQ5JdPRjJ_F7yFpN54ASv4ufTSYRg/exec'
+};
+/* =========================================================== */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let token = null;
+const D = { mapas: [], zonas: [], caixas: [], itens: [] };
+let mapaAtual = null, editar = false, vistaAtual = 'mapa', vistaAnterior = 'mapa', caixaAberta = null;
+let destaque = new Set();
+const fotos = new Map();
+
+/* ---------- utilitários ---------- */
+function toast(msg, ms = 2500) {
+  const t = $('#toast');
+  clearTimeout(toast._t);
+  if (!msg) { t.hidden = true; return; }
+  t.textContent = msg; t.hidden = false;
+  if (ms) toast._t = setTimeout(() => { t.hidden = true; }, ms);
+}
+function norm(s) {
+  return String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function tags(s) {
+  return String(s || '').split(',').map(t => t.trim()).filter(Boolean)
+    .map(t => `<span class="tag">${esc(t)}</span>`).join('');
+}
+function porId(lista, id) { return lista.find(x => x.id === String(id)); }
+function localZona(c) {
+  const z = porId(D.zonas, c.zonaId);
+  if (!z) return 'sem zona';
+  const m = porId(D.mapas, z.mapaId);
+  return (m ? m.nome + ' › ' : '') + z.nome;
+}
+function urlCaixa(id) { return location.origin + location.pathname + '?caixa=' + encodeURIComponent(id); }
+
+/* ---------- API ---------- */
+async function api(action, data = {}) {
+  let j;
+  try {
+    const r = await fetch(CONFIG.API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token, action, data })
+    });
+    j = await r.json();
+  } catch (e) {
+    throw new Error('Sem ligação ao servidor (confirma o API_URL e a rede).');
+  }
+  if (!j.ok) {
+    if (/sess/i.test(j.erro)) mostrarLogin('A sessão expirou. Entra outra vez.');
+    else if (/autoriza/i.test(j.erro)) sair(j.erro);
+    throw new Error(j.erro);
+  }
+  return j.data;
+}
+function foto(id) {
+  if (!fotos.has(id)) fotos.set(id, api('getFoto', { id }).catch(e => { fotos.delete(id); throw e; }));
+  return fotos.get(id);
+}
+function escolherImagem() {
+  return new Promise(res => {
+    const i = $('#fileInput');
+    i.value = '';
+    i.onchange = () => res(i.files[0] || null);
+    i.click();
+  });
+}
+function reduzir(file, max = 1600, q = 0.8) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', q));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Não consegui ler a imagem.')); };
+    img.src = url;
+  });
+}
+
+/* ---------- sessão ---------- */
+function expiraEm(t) {
+  try {
+    let p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (p.length % 4) p += '=';
+    return JSON.parse(atob(p)).exp * 1000;
+  } catch (e) { return 0; }
+}
+let gisPronto = false;
+function esperarGoogle(cb) {
+  if (window.google && google.accounts && google.accounts.id) cb();
+  else setTimeout(() => esperarGoogle(cb), 100);
+}
+function mostrarLogin(msg) {
+  localStorage.removeItem('arr_token'); token = null;
+  $('#app').hidden = true; $('#login').hidden = false;
+  $('#loginErro').textContent = msg || '';
+  esperarGoogle(() => {
+    if (!gisPronto) {
+      google.accounts.id.initialize({
+        client_id: CONFIG.CLIENT_ID,
+        auto_select: true,
+        callback: r => { token = r.credential; localStorage.setItem('arr_token', token); arrancar(); }
+      });
+      gisPronto = true;
+    }
+    $('#gbtn').innerHTML = '';
+    google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', locale: 'pt-PT' });
+    google.accounts.id.prompt();
+  });
+}
+function sair(msg) {
+  try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+  mostrarLogin(msg);
+}
+
+async function arrancar() {
+  $('#login').hidden = true; $('#app').hidden = false;
+  toast('A carregar…', 0);
+  try {
+    const d = await api('getAll');
+    D.mapas = d.mapas; D.zonas = d.zonas; D.caixas = d.caixas; D.itens = d.itens;
+    if (!porId(D.mapas, mapaAtual)) mapaAtual = D.mapas[0] ? D.mapas[0].id : null;
+    toast('');
+    mostrar('mapa');
+    renderMapa();
+    const c = new URLSearchParams(location.search).get('caixa');
+    if (c) { history.replaceState(null, '', location.pathname); abrirCaixa(c); }
+  } catch (e) {
+    toast(e.message, 5000);
+  }
+}
+
+/* ---------- navegação ---------- */
+function mostrar(v) {
+  if (v === 'caixa' && vistaAtual !== 'caixa') vistaAnterior = vistaAtual;
+  vistaAtual = v;
+  ['mapa', 'caixas', 'caixa', 'etiquetas'].forEach(x => { $('#v-' + x).hidden = x !== v; });
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('ativo', b.dataset.v === v));
+  if (v === 'caixas') renderCaixas();
+  if (v === 'etiquetas') renderEtiquetas();
+  if (v === 'mapa') renderZonas();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- mapa ---------- */
+async function renderMapa() {
+  const sel = $('#selMapa');
+  sel.innerHTML = D.mapas.map(m => `<option value="${esc(m.id)}">${esc(m.nome)}</option>`).join('')
+    || '<option value="">(sem mapas)</option>';
+  sel.value = mapaAtual || '';
+  const m = porId(D.mapas, mapaAtual);
+  const img = $('#mapaImg'), aviso = $('#semFoto');
+  if (!m) { aviso.textContent = 'Ainda não há mapas. Carrega em "+ Mapa" (ex.: Arrecadação).'; aviso.hidden = false; }
+  else if (!m.fotoId) { aviso.textContent = 'Este mapa ainda não tem foto. Carrega em "Trocar foto".'; aviso.hidden = false; }
+  else aviso.hidden = true;
+  if (m && m.fotoId) {
+    try { img.src = await foto(m.fotoId); img.hidden = false; }
+    catch (e) { img.hidden = true; toast(e.message); }
+  } else { img.removeAttribute('src'); img.hidden = true; }
+  renderZonas();
+}
+function renderZonas() {
+  const zs = D.zonas.filter(z => z.mapaId === mapaAtual);
+  $('#zonas').innerHTML = $('#mapaImg').hidden ? '' : zs.map(z => {
+    const n = D.caixas.filter(c => c.zonaId === z.id).length;
+    return `<div class="zona${destaque.has(z.id) || redesenhar === z.id ? ' destaque' : ''}" data-zona="${esc(z.id)}"
+      style="left:${+z.x}%;top:${+z.y}%;width:${+z.w}%;height:${+z.h}%"><span>${esc(z.nome)}${n ? ' · ' + n : ''}</span></div>`;
+  }).join('');
+}
+function mostrarZona(id) {
+  const z = porId(D.zonas, id); if (!z) return;
+  const cs = D.caixas.filter(c => c.zonaId === id);
+  const p = $('#painelZona');
+  p.innerHTML = `<div class="cartao">
+    <div class="barra" style="justify-content:space-between"><h3 style="margin:0">${esc(z.nome)}</h3><button id="pzFechar">✕</button></div>
+    ${cs.map(c => {
+      const its = D.itens.filter(i => i.caixaId === c.id).map(i => i.nome).join(', ');
+      return `<div class="res" data-caixa="${esc(c.id)}"><b>${esc(c.id)}</b> · ${esc(c.nome)}<small>${esc(its || 'vazia')}</small></div>`;
+    }).join('') || '<p class="dica">Sem caixas nesta zona.</p>'}
+    <button id="pzNova" style="margin-top:8px">+ Nova caixa nesta zona</button></div>`;
+  p.hidden = false;
+  $('#pzFechar').onclick = () => { p.hidden = true; };
+  $('#pzNova').onclick = () => novaCaixa(id);
+  p.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function editarZona(id) {
+  const z = porId(D.zonas, id); if (!z) return;
+  const n = D.caixas.filter(c => c.zonaId === id).length;
+  const p = $('#painelZona');
+  p.innerHTML = `<div class="cartao">
+    <div class="barra" style="justify-content:space-between"><h3 style="margin:0">✏️ ${esc(z.nome)}</h3><button id="ezFechar">✕</button></div>
+    <p class="dica" style="margin-top:0">${n} caixa(s) nesta zona.</p>
+    <div class="barra">
+      <button id="ezNome">Mudar nome</button>
+      <button class="prim" id="ezRedesenhar">Redesenhar</button>
+      <button class="perigo" id="ezApagar">Apagar zona</button>
+    </div></div>`;
+  p.hidden = false;
+  $('#ezFechar').onclick = () => { p.hidden = true; };
+  $('#ezNome').onclick = async () => {
+    const novo = prompt('Novo nome da zona:', z.nome);
+    if (!novo || !novo.trim()) return;
+    try { Object.assign(z, await api('saveZona', { id, nome: novo })); p.hidden = true; renderZonas(); }
+    catch (e) { toast(e.message); }
+  };
+  $('#ezRedesenhar').onclick = () => {
+    redesenhar = id; p.hidden = true;
+    renderZonas();
+    toast(`Desenha o novo retângulo para "${z.nome}". As caixas mantêm-se.`, 5000);
+  };
+  $('#ezApagar').onclick = async () => {
+    if (!confirm(`Apagar a zona "${z.nome}"? As caixas e o conteúdo mantêm-se, mas ficam sem zona.`)) return;
+    try {
+      await api('deleteZona', { id });
+      D.zonas = D.zonas.filter(x => x.id !== id);
+      D.caixas.forEach(c => { if (c.zonaId === id) c.zonaId = ''; });
+      p.hidden = true; renderZonas();
+    } catch (e) { toast(e.message); }
+  };
+  p.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// desenhar zonas
+let ini = null, redesenhar = null, ultimoDesenho = 0;
+function pct(e) {
+  const b = $('#mapaImg').getBoundingClientRect();
+  const cl = v => Math.max(0, Math.min(100, v));
+  return { x: cl((e.clientX - b.left) / b.width * 100), y: cl((e.clientY - b.top) / b.height * 100) };
+}
+function rectDe(a, b) {
+  const r2 = v => Math.round(v * 100) / 100;
+  return { x: r2(Math.min(a.x, b.x)), y: r2(Math.min(a.y, b.y)), w: r2(Math.abs(a.x - b.x)), h: r2(Math.abs(a.y - b.y)) };
+}
+function desenharTemp(a, b) {
+  const r = rectDe(a, b), t = $('#rectTemp');
+  Object.assign(t.style, { left: r.x + '%', top: r.y + '%', width: r.w + '%', height: r.h + '%' });
+}
+
+/* ---------- pesquisa ---------- */
+const STOP = new Set('onde estao esta fica ficam que sao as os a o de do da das dos e em no na nos nas coisas coisa meus minhas tenho temos guardei guardado guardados por favor'.split(' '));
+const SINONIMOS = [
+  ['natal', 'natalicio', 'natalicia', 'presepio', 'arvore de natal', 'pai natal', 'bolas de natal', 'enfeites de natal'],
+  ['copo', 'copos', 'taca', 'tacas', 'caneca', 'canecas'],
+  ['prato', 'pratos', 'loica', 'louca', 'travessa', 'travessas', 'tigela', 'tigelas'],
+  ['brinquedo', 'brinquedos', 'jogo', 'jogos', 'lego', 'legos', 'boneco', 'bonecos', 'peluche', 'peluches'],
+  ['ferramenta', 'ferramentas', 'berbequim', 'parafuso', 'parafusos', 'martelo'],
+  ['lencol', 'lencois', 'fronha', 'fronhas', 'edredao', 'edredoes', 'capa de edredao', 'roupa de cama', 'colcha', 'colchas'],
+  ['toalha', 'toalhas', 'roupa de banho'],
+  ['decoracao', 'decoracoes', 'enfeite', 'enfeites'],
+  ['carnaval', 'mascara', 'mascaras', 'fantasia', 'fantasias', 'disfarce', 'disfarces'],
+  ['campismo', 'tenda', 'tendas', 'saco cama', 'sacos cama'],
+  ['documento', 'documentos', 'papeis', 'dossier', 'dossiers'],
+  ['livro', 'livros', 'manual', 'manuais'],
+  ['cabo', 'cabos', 'carregador', 'carregadores', 'extensao', 'extensoes'],
+];
+const SIN = SINONIMOS.map(g => g.map(norm));
+function singular(t) {
+  if (t.length < 4) return t;
+  if (t.endsWith('oes') || t.endsWith('aes')) return t.slice(0, -3) + 'ao';
+  if (t.endsWith('eis')) return t.slice(0, -3) + 'el';
+  if (t.endsWith('ais') || t.endsWith('ois')) return t.slice(0, -2) + 'l';
+  if (t.endsWith('ns')) return t.slice(0, -2) + 'm';
+  if (t.endsWith('res') || t.endsWith('zes')) return t.slice(0, -2);
+  if (t.endsWith('s')) return t.slice(0, -1);
+  return t;
+}
+function termosPesquisa(q) {
+  return norm(q).split(' ').filter(t => t.length > 1 && !STOP.has(t)).map(t => {
+    const s = singular(t), vs = new Set([t, s]);
+    SIN.forEach(g => { if (g.some(e => e === t || e === s || singular(e) === s)) g.forEach(e => vs.add(e)); });
+    return [...vs];
+  });
+}
+function pesquisar(q) {
+  const ts = termosPesquisa(q); if (!ts.length) return [];
+  const tem = (h, vs) => vs.some(v => h.includes(' ' + v));
+  const out = [];
+  for (const c of D.caixas) {
+    const hc = ' ' + norm([c.id, c.nome, c.etiquetas, c.notas].join(' '));
+    const hi = D.itens.filter(i => i.caixaId === c.id).map(i => ({ i, h: ' ' + norm(i.nome + ' ' + (i.etiquetas || '')) }));
+    const tudo = hc + ' ' + hi.map(x => x.h).join(' ');
+    if (!ts.every(vs => tem(tudo, vs))) continue;
+    const itensHit = hi.filter(x => ts.some(vs => tem(x.h, vs))).map(x => x.i);
+    const score = ts.reduce((s, vs) => s + (tem(hc, vs) ? 2 : 0), 0) + itensHit.length;
+    out.push({ c, itensHit, score });
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+let ultimos = [];
+function mostrarResultados() {
+  const q = $('#q').value, box = $('#resultados');
+  if (!q.trim()) { box.innerHTML = ''; destaque = new Set(); ultimos = []; renderZonas(); return; }
+  ultimos = pesquisar(q);
+  destaque = new Set(ultimos.map(r => r.c.zonaId).filter(Boolean));
+  renderZonas();
+  if (!ultimos.length) { box.innerHTML = '<div class="res">Nada encontrado.</div>'; return; }
+  const comZona = ultimos.filter(r => r.c.zonaId).length;
+  box.innerHTML = (comZona ? `<div class="res verMapa"><b>📍 Ver no mapa</b><small>${comZona} caixa(s) assinalada(s) a laranja</small></div>` : '')
+    + ultimos.map(r => `<div class="res" data-caixa="${esc(r.c.id)}"><b>${esc(r.c.id)}</b> · ${esc(r.c.nome)}
+        <small>📍 ${esc(localZona(r.c))}${r.itensHit.length ? ' — ' + esc(r.itensHit.map(i => i.nome).join(', ')) : ''}</small></div>`).join('');
+}
+function verNoMapa(zonaId) {
+  const z = porId(D.zonas, zonaId); if (!z) return;
+  $('#resultados').innerHTML = '';
+  if (mapaAtual !== z.mapaId) { mapaAtual = z.mapaId; $('#painelZona').hidden = true; }
+  mostrar('mapa');
+  renderMapa().then(() => {
+    const el = document.querySelector(`.zona[data-zona="${CSS.escape(zonaId)}"]`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+}
+
+/* ---------- caixas ---------- */
+function renderCaixas() {
+  const lista = [...D.caixas].sort((a, b) => a.id.localeCompare(b.id, 'pt', { numeric: true }));
+  $('#listaCaixas').innerHTML = lista.map(c => {
+    const n = D.itens.filter(i => i.caixaId === c.id).length;
+    return `<div class="cartao cx" data-caixa="${esc(c.id)}"><div style="flex:1">
+      <b>${esc(c.id)}</b> · ${esc(c.nome)}
+      <small class="dica" style="display:block">📍 ${esc(localZona(c))} · ${n} ${n === 1 ? 'item' : 'itens'}</small>${tags(c.etiquetas)}
+      </div><span>›</span></div>`;
+  }).join('') || '<p class="dica">Ainda não há caixas.</p>';
+}
+async function novaCaixa(zonaId) {
+  const nome = prompt('Nome da caixa (ex.: Natal – enfeites):');
+  if (!nome || !nome.trim()) return;
+  toast('A criar…', 0);
+  try {
+    const c = await api('saveCaixa', { nome, zonaId: zonaId || '' });
+    D.caixas.push(c); toast('');
+    abrirCaixa(c.id);
+  } catch (e) { toast(e.message); }
+}
+function abrirCaixa(id) {
+  const c = porId(D.caixas, String(id).trim().toUpperCase());
+  if (!c) { toast('Caixa ' + id + ' não encontrada.'); return; }
+  caixaAberta = c.id;
+  $('#resultados').innerHTML = '';
+  mostrar('caixa');
+  renderCaixa();
+}
+function renderCaixa() {
+  const c = porId(D.caixas, caixaAberta);
+  if (!c) { mostrar(vistaAnterior); return; }
+  const opts = '<option value="">(sem zona)</option>' + D.zonas.map(z => {
+    const m = porId(D.mapas, z.mapaId);
+    return `<option value="${esc(z.id)}"${z.id === c.zonaId ? ' selected' : ''}>${esc((m ? m.nome + ' › ' : '') + z.nome)}</option>`;
+  }).join('');
+  $('#v-caixa').innerHTML = `
+    <div class="barra"><button id="cxVoltar">← Voltar</button>${c.zonaId ? '<button id="cxMapa">📍 Ver no mapa</button>' : ''}</div>
+    <div class="cartao">
+      <h2 style="margin:0 0 8px">📦 ${esc(c.id)}</h2>
+      <img id="cxFoto" class="fotoCaixa" alt="Foto do interior" hidden>
+      <button id="cxBtnFoto">📷 ${c.fotoId ? 'Trocar foto' : 'Tirar ou escolher foto'}</button>
+      <label>Nome</label><input id="cxNome" value="${esc(c.nome)}">
+      <label>Zona</label><select id="cxZona">${opts}</select>
+      <label>Etiquetas (separadas por vírgula)</label><input id="cxEtiq" value="${esc(c.etiquetas)}" placeholder="Natal, decoração">
+      <label>Notas</label><textarea id="cxNotas" rows="2">${esc(c.notas)}</textarea>
+      <div class="barra" style="margin-top:10px"><button class="prim" id="cxGuardar">Guardar</button><button class="perigo" id="cxApagar">Apagar caixa</button></div>
+    </div>
+    <div class="cartao">
+      <h3 id="cxTitItens" style="margin:0 0 6px"></h3>
+      <div id="cxItens"></div>
+      <label>Acrescentar (vários separados por vírgula; "luzes x3" para quantidade)</label>
+      <div class="linha"><input id="cxNovo" placeholder="bolas de Natal, luzes x3, presépio"><button class="prim" id="cxAdd">+</button></div>
+    </div>`;
+  renderItens();
+  if (c.fotoId) foto(c.fotoId).then(src => { const im = $('#cxFoto'); if (im) { im.src = src; im.hidden = false; } }).catch(() => {});
+
+  $('#cxVoltar').onclick = () => mostrar(vistaAnterior);
+  if ($('#cxMapa')) $('#cxMapa').onclick = () => { destaque = new Set([c.zonaId]); verNoMapa(c.zonaId); };
+  $('#cxGuardar').onclick = async () => {
+    toast('A guardar…', 0);
+    try {
+      const r = await api('saveCaixa', { id: c.id, nome: $('#cxNome').value, zonaId: $('#cxZona').value, etiquetas: $('#cxEtiq').value, notas: $('#cxNotas').value });
+      Object.assign(c, r); toast('Guardado ✔');
+    } catch (e) { toast(e.message); }
+  };
+  $('#cxApagar').onclick = async () => {
+    if (!confirm(`Apagar a caixa ${c.id} e todo o seu conteúdo?`)) return;
+    try {
+      await api('deleteCaixa', { id: c.id });
+      D.caixas = D.caixas.filter(x => x.id !== c.id);
+      D.itens = D.itens.filter(i => i.caixaId !== c.id);
+      toast('Caixa apagada'); mostrar(vistaAnterior);
+    } catch (e) { toast(e.message); }
+  };
+  $('#cxBtnFoto').onclick = async () => {
+    const f = await escolherImagem(); if (!f) return;
+    toast('A enviar foto…', 0);
+    try {
+      const src = await reduzir(f, 1280, 0.8);
+      const r = await api('saveCaixaFoto', { id: c.id, foto: src });
+      Object.assign(c, r); fotos.set(r.fotoId, Promise.resolve(src));
+      const im = $('#cxFoto'); im.src = src; im.hidden = false;
+      toast('Foto guardada ✔');
+    } catch (e) { toast(e.message); }
+  };
+  const add = async () => {
+    const txt = $('#cxNovo').value.trim(); if (!txt) return;
+    const itens = txt.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean).map(s => {
+      const m = s.match(/^(.*?)\s*[x×]\s*(\d+)$/i);
+      return m ? { nome: m[1], quantidade: +m[2] } : { nome: s, quantidade: 1 };
+    });
+    try {
+      const novos = await api('addItens', { caixaId: c.id, itens });
+      D.itens.push(...novos); $('#cxNovo').value = ''; renderItens();
+    } catch (e) { toast(e.message); }
+  };
+  $('#cxAdd').onclick = add;
+  $('#cxNovo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+  $('#cxItens').onclick = async e => {
+    const b = e.target.closest('[data-apagar]'); if (!b) return;
+    try {
+      await api('deleteItem', { id: b.dataset.apagar });
+      D.itens = D.itens.filter(i => i.id !== b.dataset.apagar); renderItens();
+    } catch (err) { toast(err.message); }
+  };
+}
+function renderItens() {
+  const its = D.itens.filter(i => i.caixaId === caixaAberta);
+  $('#cxTitItens').textContent = `Conteúdo (${its.length})`;
+  $('#cxItens').innerHTML = its.map(i => `<div class="item"><span>${esc(i.nome)}${Number(i.quantidade) > 1 ? ' <small>×' + esc(i.quantidade) + '</small>' : ''}</span>
+    <button data-apagar="${esc(i.id)}" title="Retirar">🗑</button></div>`).join('') || '<p class="dica">Ainda vazia.</p>';
+}
+
+/* ---------- etiquetas QR ---------- */
+function renderEtiquetas() {
+  const lista = [...D.caixas].sort((a, b) => a.id.localeCompare(b.id, 'pt', { numeric: true }));
+  $('#listaEtiq').innerHTML = lista.map(c => `<label class="cartao etqSel"><input type="checkbox" value="${esc(c.id)}"><span><b>${esc(c.id)}</b> · ${esc(c.nome)}</span></label>`).join('')
+    || '<p class="dica">Ainda não há caixas.</p>';
+}
+function etiquetaHTML(c) {
+  const qr = qrcode(0, 'M');
+  qr.addData(urlCaixa(c.id)); qr.make();
+  return `<div class="etq">${qr.createSvgTag(4, 0)}<div><b>${esc(c.id)}</b><span>${esc(c.nome)}</span></div></div>`;
+}
+
+/* ---------- leitor QR ---------- */
+let leitor = null, lido = false;
+function extrairId(t) {
+  try { return new URL(t).searchParams.get('caixa'); }
+  catch (e) { return /^C\d+$/i.test(t.trim()) ? t.trim().toUpperCase() : null; }
+}
+async function abrirScanner() {
+  $('#scanner').hidden = false; lido = false;
+  try {
+    leitor = new Html5Qrcode('reader');
+    await leitor.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 240 } }, txt => {
+      if (lido) return;
+      const id = extrairId(txt);
+      if (id) { lido = true; fecharScanner().then(() => abrirCaixa(id)); }
+    });
+  } catch (e) {
+    toast('Não foi possível abrir a câmara. Usa a câmara normal do telemóvel.', 5000);
+    fecharScanner();
+  }
+}
+async function fecharScanner() {
+  if (leitor) { try { await leitor.stop(); } catch (e) {} try { leitor.clear(); } catch (e) {} leitor = null; }
+  $('#scanner').hidden = true;
+}
+
+/* ---------- eventos ---------- */
+function ligarEventos() {
+  document.querySelectorAll('nav button').forEach(b => { b.onclick = () => mostrar(b.dataset.v); });
+  $('#btnSair').onclick = () => sair();
+  $('#btnScan').onclick = abrirScanner;
+  $('#btnFecharScan').onclick = fecharScanner;
+  $('#btnNovaCaixa').onclick = () => novaCaixa('');
+
+  let t;
+  $('#q').oninput = () => { clearTimeout(t); t = setTimeout(mostrarResultados, 150); };
+  $('#q').onfocus = () => { if ($('#q').value.trim()) mostrarResultados(); };
+  $('#resultados').addEventListener('click', e => {
+    if (e.target.closest('.verMapa')) {
+      const r = ultimos.find(x => x.c.zonaId && (porId(D.zonas, x.c.zonaId) || {}).mapaId === mapaAtual) || ultimos.find(x => x.c.zonaId);
+      if (r) verNoMapa(r.c.zonaId);
+    }
+  });
+  document.addEventListener('click', e => {
+    const cx = e.target.closest('[data-caixa]');
+    if (cx) { abrirCaixa(cx.dataset.caixa); return; }
+    if (!e.target.closest('.pesquisa')) $('#resultados').innerHTML = '';
+  });
+
+  // mapa
+  $('#selMapa').onchange = e => { mapaAtual = e.target.value || null; $('#painelZona').hidden = true; renderMapa(); };
+  $('#btnNovoMapa').onclick = async () => {
+    const nome = prompt('Nome do mapa (ex.: Arrecadação, Armário do corredor):');
+    if (!nome || !nome.trim()) return;
+    try {
+      const m = await api('saveMapa', { nome });
+      D.mapas.push(m); mapaAtual = m.id; renderMapa();
+      toast('Agora carrega a foto em "Trocar foto".', 4000);
+    } catch (e) { toast(e.message); }
+  };
+  $('#btnFotoMapa').onclick = async () => {
+    if (!mapaAtual) { toast('Cria primeiro um mapa.'); return; }
+    const f = await escolherImagem(); if (!f) return;
+    toast('A enviar foto…', 0);
+    try {
+      const src = await reduzir(f, 2000, 0.82);
+      const m = await api('saveMapa', { id: mapaAtual, foto: src });
+      Object.assign(porId(D.mapas, mapaAtual), m);
+      fotos.set(m.fotoId, Promise.resolve(src));
+      await renderMapa();
+      toast('Foto atualizada. Confirma se as zonas ainda batem certo.', 4000);
+    } catch (e) { toast(e.message); }
+  };
+  $('#btnEditar').onclick = () => {
+    editar = !editar;
+    redesenhar = null; $('#painelZona').hidden = true; renderZonas();
+    $('#mapaWrap').classList.toggle('editar', editar);
+    $('#dicaEditar').hidden = !editar;
+    $('#btnEditar').textContent = editar ? '✔ Terminar edição' : '✏️ Editar zonas';
+  };
+  $('#zonas').addEventListener('click', e => {
+    const z = e.target.closest('.zona'); if (!z) return;
+    if (Date.now() - ultimoDesenho < 400 || redesenhar) return;
+    if (editar) editarZona(z.dataset.zona); else mostrarZona(z.dataset.zona);
+  });
+
+  const wrap = $('#mapaWrap'), rect = $('#rectTemp');
+  wrap.addEventListener('pointerdown', e => {
+    if (!editar || (!redesenhar && e.target.closest('.zona')) || $('#mapaImg').hidden) return;
+    ini = pct(e); wrap.setPointerCapture(e.pointerId);
+    desenharTemp(ini, ini); rect.hidden = false; e.preventDefault();
+  });
+  wrap.addEventListener('pointermove', e => { if (ini) desenharTemp(ini, pct(e)); });
+  const acabar = async e => {
+    if (!ini) return;
+    const r = rectDe(ini, pct(e)); ini = null; rect.hidden = true;
+    ultimoDesenho = Date.now();
+    if (r.w < 2 || r.h < 2) return;
+    if (redesenhar) {
+      const id = redesenhar; redesenhar = null;
+      try {
+        Object.assign(porId(D.zonas, id), await api('saveZona', { id, ...r }));
+        renderZonas(); toast('Zona redesenhada ✔');
+      } catch (err) { toast(err.message); renderZonas(); }
+      return;
+    }
+    const nome = prompt('Nome da zona (ex.: Estante A – prateleira 2):');
+    if (!nome || !nome.trim()) return;
+    try {
+      const z = await api('saveZona', { mapaId: mapaAtual, nome, ...r });
+      D.zonas.push(z); renderZonas();
+    } catch (err) { toast(err.message); }
+  };
+  wrap.addEventListener('pointerup', acabar);
+  wrap.addEventListener('pointercancel', () => { ini = null; rect.hidden = true; });
+
+  // etiquetas
+  $('#btnTodas').onclick = () => {
+    const cbs = [...document.querySelectorAll('#listaEtiq input')];
+    const todas = cbs.every(c => c.checked);
+    cbs.forEach(c => { c.checked = !todas; });
+  };
+  $('#btnImprimir').onclick = () => {
+    const ids = [...document.querySelectorAll('#listaEtiq input:checked')].map(c => c.value);
+    if (!ids.length) { toast('Escolhe pelo menos uma caixa.'); return; }
+    $('#folhaEtiq').innerHTML = ids.map(id => etiquetaHTML(porId(D.caixas, id))).join('');
+    setTimeout(() => window.print(), 100);
+  };
+}
+
+/* ---------- arranque ---------- */
+window.addEventListener('load', () => {
+  ligarEventos();
+  const t = localStorage.getItem('arr_token');
+  if (t && expiraEm(t) > Date.now() + 60000) { token = t; arrancar(); }
+  else mostrarLogin();
+});
+</script>
+</body>
+</html>
